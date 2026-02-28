@@ -1,0 +1,152 @@
+openapi: 3.1.0
+info:
+  title: High-Performance Content Delivery API
+  version: 1.0.0
+servers:
+  - url: http://localhost:8000
+paths:
+  /assets/upload:
+    post:
+      summary: Upload a new asset
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                is_private:
+                  type: boolean
+      responses:
+        '201':
+          description: Created
+  /assets/{asset_id}/download:
+    get:
+      summary: Download current mutable asset
+      parameters:
+        - in: path
+          name: asset_id
+          required: true
+          schema:
+            type: string
+        - in: header
+          name: If-None-Match
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Asset bytes
+          headers:
+            ETag: { schema: { type: string } }
+            Last-Modified: { schema: { type: string } }
+            Cache-Control:
+              schema:
+                type: string
+                example: public, s-maxage=3600, max-age=60
+        '304':
+          description: Not Modified
+    head:
+      summary: Head metadata for current mutable asset
+      parameters:
+        - in: path
+          name: asset_id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Headers only
+  /assets/{asset_id}/publish:
+    post:
+      summary: Publish new immutable version
+      parameters:
+        - in: path
+          name: asset_id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                new_content_key:
+                  type: string
+      responses:
+        '200':
+          description: Published
+  /assets/public/{version_id}:
+    get:
+      summary: Download immutable public version
+      parameters:
+        - in: path
+          name: version_id
+          required: true
+          schema:
+            type: string
+        - in: header
+          name: If-None-Match
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Immutable bytes
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: public, max-age=31536000, immutable
+            ETag: { schema: { type: string } }
+            Last-Modified: { schema: { type: string } }
+        '304':
+          description: Not Modified
+  /assets/{asset_id}/tokens:
+    post:
+      summary: Create temporary access token for private asset
+      parameters:
+        - in: path
+          name: asset_id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Token created
+  /assets/private/{token}:
+    get:
+      summary: Download private asset using token
+      parameters:
+        - in: path
+          name: token
+          required: true
+          schema:
+            type: string
+        - in: header
+          name: If-None-Match
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Private bytes
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: private, no-store, no-cache, must-revalidate
+            ETag: { schema: { type: string } }
+            Last-Modified: { schema: { type: string } }
+        '304':
+          description: Not Modified
+        '401':
+          description: Invalid token
+        '403':
+          description: Expired token

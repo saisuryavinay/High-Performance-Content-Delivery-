@@ -1,0 +1,6 @@
+setup:
+  - command: "python -m pip install -r requirements.txt"
+test:
+  - command: "python -m pytest -q"
+benchmark:
+  - command: "python scripts/run_benchmark.py"
